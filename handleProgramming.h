@@ -55,6 +55,6 @@ server.on("/update_temp", HTTP_GET, [](AsyncWebServerRequest *request){
   if (z < 0 || z > num_zones - 1) return;
   zones[z].temp = t;
   String content = "<!DOCTYPE html>";
-  __P("Zone %d set to temperature %d\n", z, t);
+  __P("Zone %d set to temperature %i.%i\n", z, int(t), int(t * 10)%10);
   request->send(200, "text/html", content);
 });

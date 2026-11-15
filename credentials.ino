@@ -1,5 +1,5 @@
 int AP_mode(){
-  WiFi.softAP("ESP-WIFI-MANAGER", NULL);
+  WiFi.softAP("HEATING-CONTROLLER", NULL);
 
   IPAddress IP = WiFi.softAPIP();
   Serial.print("AP IP address: ");

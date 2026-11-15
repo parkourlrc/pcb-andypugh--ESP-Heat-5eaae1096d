@@ -38,6 +38,7 @@ int error_flag = 2; // 1 flash is just a heartbeat. use 2 to send reboot email
 
 void setup() {
   int connection_count;
+  wl_status_t status;
 
   Serial.begin(115200);
   
@@ -47,38 +48,51 @@ void setup() {
 
   // Get setup from eeprom
   read_EEPROM(EEPROM_BASE, true);
-  read_EEPROM(CREDENTIALS_BASE, false);
+  //read_EEPROM(CREDENTIALS_BASE, false); FIXME
   // Connect to Wi-Fi network with SSID and password
-  Serial.print(" Connecting to ");
-  Serial.println(ssid);
-  WiFi.disconnect();
+   Serial.printf("Connecting to %s using password %s\n", ssid, password);
+
+  WiFi.persistent(false);
   WiFi.mode(WIFI_OFF);
-  delay(1000);
-  WiFi.config(INADDR_NONE, INADDR_NONE, INADDR_NONE, INADDR_NONE);
-  WiFi.setHostname(hostname);
-  WiFi.begin(ssid, password);
+  delay(100);
+
+  WiFi.setHostname(hostname); // Must be called BEFORE WiFi.mode(WIFI_STA) in Core v3.x
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
+  WiFi.setMinSecurity(WIFI_AUTH_WPA2_PSK);
+
+  WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
+    Serial.print("Disconnect reason: ");
+    Serial.println(info.wifi_sta_disconnected.reason);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+
+  WiFi.begin(ssid, password);
+
   pinMode(BLINK_LED, OUTPUT);
   pins[BLINK_LED] = 'x';
-  do {
-    if (! digitalRead(0)){ // boot button pressed
+  connection_count = 0;
+
+  // Wait for BOTH WL_CONNECTED and a valid DHCP IP address
+  while ((WiFi.status() != WL_CONNECTED || WiFi.localIP() == IPAddress(0, 0, 0, 0)) && connection_count < 60) {
+    if (!digitalRead(0)) { // boot button pressed
       Serial.println("boot button");
       AP_mode();
     }
     digitalWrite(BLINK_LED, HIGH);
     delay(250);
-    WiFi.begin(ssid, password);
-    Serial.print(WiFi.status());
+    Serial.println(wifiStatusToString(WiFi.status()));
     digitalWrite(BLINK_LED, LOW);
     delay(250);
     connection_count++;
-  } while (WiFi.waitForConnectResult() != WL_CONNECTED && connection_count < 60);
+  }
 
-  // Print local IP address
-  Serial.println("");
-  Serial.println("WiFi connected.");
-  Serial.print("IP address: ");
-  Serial.println(WiFi.localIP());
+  if (WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0)) {
+    Serial.println("\nWiFi connected.");
+    Serial.print("IP address: ");
+    Serial.println(WiFi.localIP());
+  } else {
+    Serial.println("\nWiFi connection failed!");
+  }
   Serial.print("MAC: ");
   Serial.println(WiFi.macAddress());
   Serial.printf("esp_idf_version %s\n", esp_get_idf_version());
@@ -248,7 +262,9 @@ void loop() {
     float demand_temp;
     bool off_flag = 0;
 
-    zones[z].temp = get_temp(zones[z].sensor);
+    if (zones[z].sensor.channel >= 0) { // Don't overwrite data over IP
+      zones[z].temp = get_temp(zones[z].sensor);
+    }
 
     if ((bitRead(zones[z].hours, timeinfo.tm_hour) || bitRead(zones[z].hours, 24)) && ! bitRead(zones[z].hours, 25)) {
       demand_temp = zones[z].on_temp / 2.0;

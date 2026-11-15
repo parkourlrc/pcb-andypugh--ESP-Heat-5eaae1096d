@@ -94,13 +94,26 @@ char buffer[200];
 char ssid[33] = "ssid";
 char password[33] = "password";
 char error_subject[33] = "Heating Fault Detected";
-char error_email[33] = "None";
-char error_recipient[33] = "your@email.address";
-char error_password[33] = "password";
-char smtp_server[33]  = "mail.mail.com";
+char error_email[33] = "sender@email";
+char error_recipient[33] = "user@email";
+char error_password[33] = "pass";
+char smtp_server[33]  = "mail.com";
 int smtp_port = 465;
 char http_user[33] = "admin";
 char http_pass[33] = "admin";
 char hostname[33] = "heating";
 char ntpServer[33] = "pool.ntp.org";
 char TZstr[33] = "GMT0BST,M3.3.0/1,M10.5.0";
+
+const char* wifiStatusToString(wl_status_t status) {
+  switch (status) {
+    case WL_IDLE_STATUS:     return "WL_IDLE_STATUS";
+    case WL_NO_SSID_AVAIL:   return "WL_NO_SSID_AVAIL (SSID not found)";
+    case WL_SCAN_COMPLETED:  return "WL_SCAN_COMPLETED";
+    case WL_CONNECTED:       return "WL_CONNECTED";
+    case WL_CONNECT_FAILED:  return "WL_CONNECT_FAILED (wrong password or auth error)";
+    case WL_CONNECTION_LOST: return "WL_CONNECTION_LOST";
+    case WL_DISCONNECTED:    return "WL_DISCONNECTED";
+    default:                 return "UNKNOWN_STATUS";
+  }
+}
